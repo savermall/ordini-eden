@@ -152,6 +152,11 @@ async function decrypt(pw, blob){
   var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,data)));
 }
+async function decryptKey(raw, blob){
+  var key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(blob.iv)},key,b64(blob.data))));
+}
+function chiavePortale(){ try{ var s=JSON.parse(sessionStorage.getItem('gw_eden')||localStorage.getItem('gw_eden')||'null'); return s&&s.k?s.k:null; }catch(e){ return null; } }
 var STATE={cart:{},filtro:'',macro:'sf',sb:false,filtroAdmin:'tutti'};
 var SPUGNA=['EDEN PROFESSIONAL','EDEN PRIVILEGE','EDEN QUALITY','EDEN PIÙ','EDEN PRACTIK','EDEN HOBBY','EDEN DRY PULITO','EDEN DRY HOBBY'];
 function nomeProdotto(a){ var base=a.nome||a.cat; if(SPUGNA.indexOf(a.cat)>=0) return base+' <span class="da">DA '+a.pz+'</span>'; if(a.dim) return base+' <span class="da">'+a.dim+' cm</span>'; return base; }
@@ -283,7 +288,10 @@ function renderCli(A){
 }
 /* ---- nav ---- */
 function showOrdine(){ document.getElementById('viewAdmin').classList.add('hidden'); document.getElementById('viewOrdine').classList.remove('hidden'); document.getElementById('out').classList.add('hidden'); }
-document.getElementById('adminBtn').onclick=function(){ document.getElementById('modal').classList.remove('hidden'); document.getElementById('pw').value=''; document.getElementById('pwErr').textContent=''; document.getElementById('pw').focus(); };
+document.getElementById('adminBtn').onclick=async function(){
+  var kp=chiavePortale();
+  if(kp){ try{ renderAdmin(await decryptKey(b64(kp),BLOBS['admin'])); return; }catch(e){ try{ sessionStorage.removeItem('gw_eden'); localStorage.removeItem('gw_eden'); }catch(_){} } }
+  document.getElementById('modal').classList.remove('hidden'); document.getElementById('pw').value=''; document.getElementById('pwErr').textContent=''; document.getElementById('pw').focus(); };
 document.getElementById('pwCancel').onclick=function(){ document.getElementById('modal').classList.add('hidden'); document.getElementById('pw').value=''; };
 document.getElementById('pwGo').onclick=async function(){
   var p=document.getElementById('pw').value;
